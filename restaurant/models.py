@@ -25,7 +25,7 @@ class Order(models.Model):
 
     @property
     def total(self):
-        return sum(i.dish.price * i.quantity for i in self.items.select_related('dish'))
+        return sum(i.dish.price * i.quantity for i in self.items.all())
 
 class Dish(models.Model):
     name = models.CharField(

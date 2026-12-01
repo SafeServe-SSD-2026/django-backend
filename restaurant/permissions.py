@@ -1,10 +1,10 @@
 from rest_framework import permissions
 
 def is_manager(user):
-    return user.groups.filter(name='managers').exists()
+    return bool(user and user.is_authenticated and user.groups.filter(name='managers').exists())
 
 def is_waiter(user):
-    return user.groups.filter(name='waiters').exists()
+    return bool(user and user.is_authenticated and user.groups.filter(name='waiters').exists())
 
 class IsManagerOrWaiterReadonly(permissions.BasePermission):
     def has_permission(self, request, view):

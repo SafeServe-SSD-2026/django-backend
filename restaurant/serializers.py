@@ -43,6 +43,11 @@ class OrderItemSerializer(serializers.ModelSerializer):
             item.save()
             return item
 
+
+class OrderItemUpdateSerializer(serializers.Serializer):
+    quantity = serializers.IntegerField(min_value=0, max_value=50)
+
+
 class OrderSerializer(serializers.ModelSerializer):
     items = OrderItemSerializer(many=True, read_only=True)
     total = serializers.IntegerField(read_only=True)
