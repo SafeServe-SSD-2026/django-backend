@@ -8,7 +8,7 @@ from restaurant.models import Table, Order, OrderItem, Dish
 from restaurant.permissions import IsManagerOrWaiterReadonly, IsManagerOrWaiterNoDelete, IsManagerOrWaiter
 from restaurant.serializers import TableSerializer, OrderSerializer, DishSerializer, OrderItemSerializer, \
     OrderItemUpdateSerializer, OrderWriteSerializer
-from restaurant.services import delete_table, delete_dish
+from restaurant.services import delete_table, delete_dish, update_dish
 
 
 # Create your views here.
@@ -25,6 +25,10 @@ class DishViewSet(viewsets.ModelViewSet):
     permission_classes = [IsManagerOrWaiterReadonly]
     queryset = Dish.objects.all()
     serializer_class = DishSerializer
+
+    def perform_update(self, serializer):
+        #Se il dish è in un ordeine non permettiamo modifica dei dettagli (prezzo, nome), ma solo disponibilità
+        serializer.instance = update_dish(dish_id=serializer.instance.pk,validated_data=serializer.validated_data)
 
     def perform_destroy(self, instance):
         delete_dish(dish_id=instance.pk)
