@@ -42,5 +42,5 @@ class OrderItem(models.Model):
         validators=[MinValueValidator(1), MaxValueValidator(50)]
     )
 
-    class Meta:
-        constraints = [models.UniqueConstraint(fields=['order', 'dish'], name='unique_dish_per_order')]
+    #class Meta:
+        #constraints = [models.UniqueConstraint(fields=['order', 'dish'], name='unique_dish_per_order')]

@@ -59,4 +59,4 @@ class OrderSerializer(serializers.ModelSerializer):
 class OrderWriteSerializer(serializers.ModelSerializer):
     class Meta:
         model = Order
-        fields = ['table', 'seats']
+        fields = ['id','table', 'seats']
