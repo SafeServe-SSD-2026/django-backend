@@ -135,9 +135,10 @@ def test_update_a_table_with_number_already_present(manager_client):
 #===================#===================#===================#===================
 
 @pytest.mark.parametrize('url_name', ['tables-list', 'dishes-list', 'orders-list', 'order-items-list'])
-def test_anonymous_user_forbidden(api_client, url_name):
+def test_anonymous_user_requires_authentication(api_client, url_name):
     result = api_client.get(reverse(url_name))
-    assert result.status_code == status.HTTP_403_FORBIDDEN
+    assert result.status_code == status.HTTP_401_UNAUTHORIZED
+    assert result['WWW-Authenticate'] == 'Token'
 
 def test_waiter_can_read_tables_and_dishes_but_cannot_create(waiter_client):
     assert waiter_client.get(reverse('tables-list')).status_code == status.HTTP_200_OK
