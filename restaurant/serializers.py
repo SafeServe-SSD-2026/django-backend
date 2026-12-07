@@ -1,7 +1,9 @@
+from dj_rest_auth.serializers import UserDetailsSerializer
 from django.db import transaction
 from rest_framework import serializers
 
 from restaurant.models import Table, Dish, OrderItem, Order
+from restaurant.permissions import is_manager, is_waiter
 
 
 class TableSerializer(serializers.ModelSerializer):
@@ -60,3 +62,17 @@ class OrderWriteSerializer(serializers.ModelSerializer):
     class Meta:
         model = Order
         fields = ['id','table', 'seats']
+
+
+class UserWithRoleSerializer(UserDetailsSerializer):
+    role = serializers.SerializerMethodField()
+
+    class Meta(UserDetailsSerializer.Meta):
+        fields = (*UserDetailsSerializer.Meta.fields, 'role')
+
+    def get_role(self, user):
+        if is_manager(user):
+            return 'manager'
+        if is_waiter(user):
+            return 'waiter'
+        return None

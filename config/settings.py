@@ -84,6 +84,11 @@ REST_FRAMEWORK = {
     'DEFAULT_SCHEMA_CLASS': 'rest_framework.schemas.openapi.AutoSchema',
 }
 
+REST_AUTH = {
+    # auth/user/ restituisce anche il ruolo, così i client sanno se l'utente è manager o cameriere
+    'USER_DETAILS_SERIALIZER': 'restaurant.serializers.UserWithRoleSerializer',
+}
+
 ROOT_URLCONF = 'config.urls'
 
 TEMPLATES = [
