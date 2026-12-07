@@ -49,3 +49,39 @@ must remove stale Token credentials before retrying login.
 
 The Django admin and browsable API login/logout pages use Django session
 views; their authentication and CSRF middleware are unchanged.
+
+
+## Current user and operational roles
+
+`GET /api/v1/auth/user/` requires authentication and returns the current
+user's existing profile fields plus `roles`, a read-only array of strings.
+Only persisted memberships in `waiters` and `managers` are included:
+
+- Waiters only: `["waiters"]`.
+- Managers only: `["managers"]`.
+- Both groups: `["waiters", "managers"]`, always in this order.
+- Neither group, including users in unrelated groups: `[]`.
+
+Staff and superuser flags do not imply operational roles. Unrelated group
+names, group IDs and internal permissions are not exposed. Roles contain
+no duplicates and reflect group membership at the time of each request.
+They describe memberships; existing authorization rules remain unchanged.
+A manager does not receive `"waiters"` unless also in that group.
+
+Example response using fictional profile data:
+
+```json
+{
+  "pk": 17,
+  "username": "sample-user",
+  "email": "sample@example.invalid",
+  "first_name": "Sample",
+  "last_name": "User",
+  "roles": ["waiters", "managers"]
+}
+```
+
+`PUT` and `PATCH` retain the existing profile update rules. Client values
+for `roles`, `groups`, `is_staff` and `is_superuser` are ignored and cannot
+grant privileges. Login still returns only the existing `key` payload.
+Swagger/ReDoc describe `roles` as a read-only array of strings.
