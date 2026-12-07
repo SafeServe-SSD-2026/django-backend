@@ -189,7 +189,7 @@ def test_create_order_as_manager_and_waiter(waiter_client,manager_client):
 
 def test_create_order_on_table_which_already_has_an_order(waiter_client):
     table = mixer.blend('restaurant.table', number=10)
-    order = mixer.blend('restaurant.order', seats=10)
+    order = mixer.blend('restaurant.order', table=table, seats=10)
 
     url = reverse('orders-list')
     result = waiter_client.post(url, {'table': table.pk, 'seats': 5})
