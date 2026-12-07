@@ -85,7 +85,7 @@ REST_FRAMEWORK = {
 }
 
 REST_AUTH = {
-    'USER_DETAILS_SERIALIZER': 'config.serializers.CurrentUserSerializer',
+    'USER_DETAILS_SERIALIZER': 'restaurant.serializers.CurrentUserSerializer',
 }
 
 ROOT_URLCONF = 'config.urls'
