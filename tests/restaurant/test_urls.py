@@ -290,7 +290,7 @@ def test_update_order_with_not_existing_table(waiter_client):
 def test_partial_update_order_with_not_existing_table(waiter_client):
     order = mixer.blend('restaurant.order', seats=4)
     url = reverse('orders-detail', args=[order.pk])
-    result = waiter_client.patch(url, {'table': 4})
+    result = waiter_client.patch(url, {'table': 89})
     assert result.status_code == status.HTTP_400_BAD_REQUEST
 
 def test_create_order_with_not_existing_table(waiter_client):
@@ -473,6 +473,15 @@ def test_update_dish_invalid_available(manager_client):
     result = manager_client.patch(url, {'available': 'may'})
     assert result.status_code == status.HTTP_400_BAD_REQUEST
 
+def test_update_dish_detail_with_dish_in_an_order(manager_client):
+    dish = mixer.blend('restaurant.dish', name='pizza', price=100)
+    order = mixer.blend('restaurant.order', seats=5)
+    order_item = mixer.blend('restaurant.orderitem', order=order, dish=dish, quantity=4)
+
+    url = reverse('dishes-detail', args=[dish.pk])
+    result = manager_client.put(url, {'name': 'ciao', 'category': Category.MAIN_COURSE, 'price': 200, 'available': 'True' })
+    assert result.status_code == status.HTTP_400_BAD_REQUEST
+
 def test_dishes_resource_not_found(manager_client):
     url = reverse('dishes-detail', args=['4'])
 
@@ -487,6 +496,136 @@ def test_dishes_resource_not_found(manager_client):
 
     result = manager_client.delete(url)
     assert result.status_code == status.HTTP_404_NOT_FOUND
+
+#===================#===================#===================#===================
+
+
+#TEST api/v1/order-items
+
+def test_get_order_items_as_manager_and_waiter(manager_client,waiter_client):
+    mixer.blend('restaurant.orderitem')
+    mixer.blend('restaurant.orderitem')
+    url = reverse('order-items-list')
+
+    result = waiter_client.get(url)
+    assert result.status_code == status.HTTP_200_OK
+    assert len(result.data) == 2
+
+    result = manager_client.get(url)
+    assert result.status_code == status.HTTP_200_OK
+    assert len(result.data) == 2
+
+def test_get_order_item_detail_as_manager_and_waiter(manager_client,waiter_client):
+    order_item = mixer.blend('restaurant.orderitem')
+    url = reverse('order-items-detail', args=[order_item.pk])
+
+    result = waiter_client.get(url)
+    assert result.status_code == status.HTTP_200_OK
+    assert result.data['id'] == order_item.pk
+
+    result = manager_client.get(url)
+    assert result.status_code == status.HTTP_200_OK
+    assert result.data['id'] == order_item.pk
+
+
+def test_create_order_item_which_is_not_in_an_order(waiter_client):
+    order = mixer.blend('restaurant.order', seats=5)
+    dish = mixer.blend('restaurant.dish', name='pizza', category=Category.FIRST_COURSE ,price=100, available='True')
+
+    url = reverse('order-items-list')
+    result = waiter_client.post(url, {'dish': dish.pk, 'order': order.pk, 'quantity': 4})
+    assert result.status_code == status.HTTP_201_CREATED
+
+def test_decrease_quantity_of_order_item_with_dish_not_available(waiter_client):
+    order = mixer.blend('restaurant.order', seats=5)
+    dish = mixer.blend('restaurant.dish', name='pizza', category=Category.FIRST_COURSE, price=100, available='True')
+    order_item = mixer.blend('restaurant.orderitem', dish=dish, order=order, quantity=5)
+    dish.available = False
+    dish.save()
+
+    url = reverse('order-items-detail', args=[order_item.pk])
+    result = waiter_client.patch(url, {'quantity': 3})
+    assert result.status_code == status.HTTP_200_OK
+
+def test_delete_order_item_as_manager_and_waiter(waiter_client, manager_client):
+    order_item = mixer.blend('restaurant.orderitem')
+    order_item2 = mixer.blend('restaurant.orderitem')
+    url = reverse('order-items-detail', args=[order_item.pk])
+    url2 = reverse('order-items-detail', args=[order_item2.pk])
+
+    result = waiter_client.delete(url)
+    assert result.status_code == status.HTTP_204_NO_CONTENT
+
+    result = manager_client.delete(url2)
+    assert result.status_code == status.HTTP_204_NO_CONTENT
+
+def test_create_order_item_with_invalid_body(waiter_client):
+    order = mixer.blend('restaurant.order', seats=5)
+    dish = mixer.blend('restaurant.dish', name='pizza', category=Category.FIRST_COURSE, price=100, available='True')
+
+    url = reverse('order-items-list')
+    result = waiter_client.post(url, {'quantity': 4})
+    assert result.status_code == status.HTTP_400_BAD_REQUEST
+
+def test_create_order_item_with_not_existing_dish(waiter_client):
+    order = mixer.blend('restaurant.order', seats=5)
+    dish = mixer.blend('restaurant.dish', name='pizza', category=Category.FIRST_COURSE, price=100, available='True')
+
+    url = reverse('order-items-list')
+    result = waiter_client.post(url, {'dish': 90, 'order': order.pk, 'quantity': 4})
+    assert result.status_code == status.HTTP_400_BAD_REQUEST
+
+def test_create_order_item_with_not_existing_order(waiter_client):
+    order = mixer.blend('restaurant.order', seats=5)
+    dish = mixer.blend('restaurant.dish', name='pizza', category=Category.FIRST_COURSE, price=100, available='True')
+
+    url = reverse('order-items-list')
+    result = waiter_client.post(url, {'dish': dish.pk, 'order': 90, 'quantity': 4})
+    assert result.status_code == status.HTTP_400_BAD_REQUEST
+
+@pytest.mark.parametrize('invalid_quantity', [0,51,'ciao'])
+def test_create_order_item_with_invalid_quantity(waiter_client,invalid_quantity):
+    order = mixer.blend('restaurant.order', seats=5)
+    dish = mixer.blend('restaurant.dish', name='pizza', category=Category.FIRST_COURSE, price=100, available='True')
+
+    url = reverse('order-items-list')
+    result = waiter_client.post(url, {'dish': dish.pk, 'order': order.pk, 'quantity': invalid_quantity})
+    assert result.status_code == status.HTTP_400_BAD_REQUEST
+
+@pytest.mark.parametrize('invalid_quantity', [-1,51,'ciao'])
+def test_update_order_item_with_invalid_quantity(waiter_client,invalid_quantity):
+    order = mixer.blend('restaurant.order', seats=5)
+    dish = mixer.blend('restaurant.dish', name='pizza', category=Category.FIRST_COURSE, price=100, available='True')
+    order_item = mixer.blend('restaurant.orderitem', dish=dish, order=order, quantity=5)
+
+    url = reverse('order-items-detail', args=[order_item.pk])
+    result = waiter_client.patch(url, {'quantity': invalid_quantity})
+    assert result.status_code == status.HTTP_400_BAD_REQUEST
+
+
+def test_update_order_item_quantity_with_invalid_body(waiter_client):
+    order = mixer.blend('restaurant.order', seats=5)
+    dish = mixer.blend('restaurant.dish', name='pizza', category=Category.FIRST_COURSE, price=100, available='True')
+    order_item = mixer.blend('restaurant.orderitem', dish=dish, order=order, quantity=5)
+
+    url = reverse('order-items-detail', args=[order_item.pk])
+    result = waiter_client.patch(url, {})
+    assert result.status_code == status.HTTP_400_BAD_REQUEST
+
+
+def test_order_items_resource_not_found(manager_client):
+    url = reverse('order-items-detail', args=['4'])
+
+    result = manager_client.get(url)
+    assert result.status_code == status.HTTP_404_NOT_FOUND
+
+    result = manager_client.patch(url, {'quantity': 6})
+    assert result.status_code == status.HTTP_404_NOT_FOUND
+
+    result = manager_client.delete(url)
+    assert result.status_code == status.HTTP_404_NOT_FOUND
+
+
 
 #===================#===================#===================#===================
 
