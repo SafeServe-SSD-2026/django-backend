@@ -713,7 +713,7 @@ def test_patch_on_dish_detail_while_is_in_an_orderitem(manager_client):
     order_item = mixer.blend('restaurant.orderitem', quantity=2, dish=dish, order=order)
 
     url = reverse('dishes-detail', args=[dish.pk])
-    result = manager_client.patch(url, {'name': 'new_name', 'price': 500})
+    result = manager_client.patch(url, {'name': 'newname', 'price': 500})
     assert result.status_code == status.HTTP_400_BAD_REQUEST
 
 def test_patch_on_order_item_quantity_0_delete_item_or_update_quantity(waiter_client):

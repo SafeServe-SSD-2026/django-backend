@@ -4,10 +4,63 @@ System for restaurant managing
 
 ## Setup
 
+### Prerequisites
+- Python `^3.14`
+- [Poetry](https://python-poetry.org/)
+
+### 1. Install dependencies and initialize the database
+
 ```bash
+git clone <repo-url>
+cd django-backend
 poetry install
 poetry run python manage.py migrate
+```
+
+### 2. Create a superuser
+
+```bash
+poetry run python manage.py createsuperuser
+```
+
+### 3. Create operational roles (`managers` and `waiters`)
+
+API permissions rely on two Django `Group` names (exact lowercase): **`managers`** and **`waiters`**.
+Note that `is_superuser` / `is_staff` flags alone do **not** grant access to `/api/v1/restaurant/` endpoints — a user must belong to at least one of these two groups.
+
+- **`managers`**: full CRUD on `tables`, `dishes`, `orders`, and `order-items`.
+- **`waiters`**: read-only on `tables` and `dishes`; read/create/update (no `DELETE`) on `orders`; read/create/patch/delete (no `PUT`) on `order-items`.
+
+You can create the groups and assign users either via **Django Admin** or via the **Django shell**:
+
+**Option A — Django Admin**
+1. Start the server (`poetry run python manage.py runserver`) and open `http://127.0.0.1:8000/admin-k9Xm4pR2/`.
+2. Log in with the superuser created in step 2.
+3. Under **Authentication and Authorization → Groups**, create `managers` and `waiters`.
+4. Under **Users**, create users (or edit existing ones) and add them to `managers` and/or `waiters`.
+
+**Option B — Django shell (quick setup)**
+```bash
+poetry run python manage.py shell -c "
+from django.contrib.auth.models import Group
+Group.objects.get_or_create(name='managers')
+Group.objects.get_or_create(name='waiters')
+"
+```
+
+### 4. Run the development server
+
+```bash
 poetry run python manage.py runserver
+```
+
+The API will be available at `http://127.0.0.1:8000/` (restaurant endpoints under `/api/v1/restaurant/`, auth under `/api/v1/auth/`).
+
+## Running tests
+
+```bash
+poetry run pytest
+poetry run pytest --cov=restaurant --cov-report=term-missing
 ```
 
 ## Endpoints
